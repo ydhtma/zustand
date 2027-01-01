@@ -96,6 +96,28 @@ describe('subscribe()', () => {
     expect(spy).toHaveBeenCalledWith(1, 1)
   })
 
+  it('should not miss a synchronous update from a fireImmediately listener', () => {
+    const spy = vi.fn()
+    const useBoundStore = create(
+      subscribeWithSelector(() => ({ value: 1 })),
+    )
+
+    useBoundStore.subscribe(
+      (s) => s.value,
+      (value, previousValue) => {
+        spy(value, previousValue)
+        if (value === 1) {
+          useBoundStore.setState({ value: 2 })
+        }
+      },
+      { fireImmediately: true },
+    )
+
+    expect(spy).toHaveBeenCalledTimes(2)
+    expect(spy).toHaveBeenNthCalledWith(1, 1, 1)
+    expect(spy).toHaveBeenNthCalledWith(2, 2, 1)
+  })
+
   it('should pass previous and current state to listener', () => {
     const spy = vi.fn()
     const useBoundStore = create(() => ({ count: 0 }))

@@ -60,11 +60,20 @@ const subscribeWithSelectorImpl: SubscribeWithSelectorImpl =
             optListener((currentSlice = nextSlice), previousSlice)
           }
         }
-        if (options?.fireImmediately) {
+      }
+      const unsubscribe = origSubscribe(listener)
+      if (optListener && options?.fireImmediately) {
+        try {
+          // Subscribe first so a synchronous setState from the listener is
+          // not missed, and roll back if the immediate call throws.
+          const currentSlice = selector(api.getState())
           optListener(currentSlice, currentSlice)
+        } catch (error) {
+          unsubscribe()
+          throw error
         }
       }
-      return origSubscribe(listener)
+      return unsubscribe
     }) as any
     const initialState = fn(set, get, api)
     return initialState
